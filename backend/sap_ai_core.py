@@ -56,7 +56,10 @@ async def get_token() -> str:
 async def query_model(
     model: str,
     messages: List[Dict[str, str]],
-    timeout: float = 120.0
+    timeout: float = 120.0,
+    temperature: Optional[float] = None,
+    max_tokens: Optional[int] = None,
+    **kwargs
 ) -> Optional[Dict[str, Any]]:
     """
     Query a model via SAP AI Core Orchestration service.
@@ -65,6 +68,9 @@ async def query_model(
         model: Model name to request via orchestration
         messages: List of message dicts with 'role' and 'content'
         timeout: Request timeout in seconds
+        temperature: Optional temperature parameter for model sampling
+        max_tokens: Optional maximum tokens in the response
+        **kwargs: Additional model parameters for future extensibility
         
     Returns:
         Response dict with 'content' and optional 'reasoning_details', or None if failed
@@ -97,15 +103,22 @@ async def query_model(
 
         # Construct Orchestration Payload
         # Standard SAP AI Core Orchestration payload structure
+        
+        # Build model_params conditionally - only include provided parameters
+        model_params = {}
+        if temperature is not None:
+            model_params["temperature"] = temperature
+        if max_tokens is not None:
+            model_params["max_tokens"] = max_tokens
+        # Add any additional kwargs to model_params
+        model_params.update(kwargs)
+        
         payload = {
             "orchestration_config": {
                 "module_configurations": {
                     "llm_module_config": {
                         "model_name": model,
-                        "model_params": {
-                            "max_tokens": 2000,
-                            "temperature": 0.7
-                        }
+                        "model_params": model_params
                     },
                     "templating_module_config": {
                         "template": [
@@ -175,14 +188,27 @@ async def query_model(
 
 async def query_models_parallel(
     models: List[str],
-    messages: List[Dict[str, str]]
+    messages: List[Dict[str, str]],
+    temperature: Optional[float] = None,
+    max_tokens: Optional[int] = None,
+    **kwargs
 ) -> Dict[str, Optional[Dict[str, Any]]]:
     """
     Query multiple SAP models in parallel.
+    
+    Args:
+        models: List of model names to query
+        messages: List of message dicts with 'role' and 'content'
+        temperature: Optional temperature parameter for model sampling
+        max_tokens: Optional maximum tokens in the response
+        **kwargs: Additional model parameters
+        
+    Returns:
+        Dict mapping model names to response dicts
     """
     import asyncio
     
-    tasks = [query_model(model, messages) for model in models]
+    tasks = [query_model(model, messages, temperature=temperature, max_tokens=max_tokens, **kwargs) for model in models]
     responses = await asyncio.gather(*tasks)
     
     return {model: response for model, response in zip(models, responses)}
