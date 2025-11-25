@@ -9,6 +9,12 @@ load_dotenv()
 # Options: "openrouter", "aicore"
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "openrouter")
 
+# Default Model Parameters
+# These are provided for documentation and can be used by calling code
+# Parameters are optional when calling query_model() - only specify when needed
+DEFAULT_TEMPERATURE = 0.7
+DEFAULT_MAX_TOKENS = 2000
+
 # OpenRouter API key
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
